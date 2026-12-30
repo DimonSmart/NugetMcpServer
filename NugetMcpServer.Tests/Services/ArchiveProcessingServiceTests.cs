@@ -39,4 +39,23 @@ public sealed class ArchiveProcessingServiceTests
         Assert.Contains(selected, file => file.PackagePath == "lib/netstandard2.0/B.dll");
         Assert.DoesNotContain(selected, file => file.PackagePath == "lib/netstandard2.0/A.dll");
     }
+
+    [Fact]
+    public void GetUniqueAssemblyFiles_IncludesRefOnlyAndPrefersMatchingReferenceAssembly()
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            zip.CreateEntry("lib/net8.0/A.dll");
+            zip.CreateEntry("ref/net8.0/A.dll");
+            zip.CreateEntry("ref/net8.0/B.dll");
+            zip.CreateEntry("lib/net8.0/C.dll");
+        }
+
+        stream.Position = 0;
+        using var reader = new NuGet.Packaging.PackageArchiveReader(stream);
+        Assert.Equal(
+            new[] { "lib/net8.0/C.dll", "ref/net8.0/A.dll", "ref/net8.0/B.dll" },
+            ArchiveProcessingService.GetUniqueAssemblyFiles(reader));
+    }
 }

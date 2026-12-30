@@ -20,7 +20,7 @@ public class ListTypesTool(ILogger<ListTypesTool> logger, NuGetPackageService pa
 
     [McpServerTool]
     [Description("Lists all public classes, records and structs available in a specified NuGet package.")]
-    public Task<TypeListResult> list_classes_records_structs(
+    public async Task<TypeListResult> list_classes_records_structs(
         [Description("NuGet package ID")] string packageId,
         [Description("Package version (optional, defaults to latest)")] string? version = null,
         [Description("Filter by name or namespace. Supports wildcards: '*Message*' matches any type containing 'Message', 'Telegram.Bot.Types.*' matches namespace")] string? filter = null,
@@ -31,7 +31,7 @@ public class ListTypesTool(ILogger<ListTypesTool> logger, NuGetPackageService pa
     {
         using ProgressNotifier progressNotifier = new ProgressNotifier(progress);
 
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => ListTypesCore(packageId, version, filter, maxResults, skip, progressNotifier, source),
             Logger,
             "Error listing types");

@@ -21,7 +21,7 @@ public class GetClassDefinitionTool(
 {
     [McpServerTool]
     [Description("Extracts and returns the C# class, record or struct definition from a specified NuGet package.")]
-    public Task<string> get_class_or_record_or_struct_definition(
+    public async Task<string> get_class_or_record_or_struct_definition(
         [Description("NuGet package ID")] string packageId,
         [Description("Class, record or struct name (short like 'Point' or full like 'System.Point')")] string typeName,
         [Description("Package version (optional, defaults to latest)")] string? version = null,
@@ -29,7 +29,7 @@ public class GetClassDefinitionTool(
         [Description("Optional NuGet source name or URL/path")] string? source = null)
     {
         using ProgressNotifier progressNotifier = new ProgressNotifier(progress);
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => GetClassOrRecordDefinitionCore(packageId, typeName, version, progressNotifier, source),
             Logger,
             "Error fetching class, record or struct definition");

@@ -21,7 +21,7 @@ public class GetEnumDefinitionTool(
 {
     [McpServerTool]
     [Description("Extracts and returns the C# enum definition from a specified NuGet package.")]
-    public Task<string> get_enum_definition(
+    public async Task<string> get_enum_definition(
         [Description("NuGet package ID")] string packageId,
         [Description("Enum name (short name like 'DayOfWeek' or full name like 'System.DayOfWeek')")] string enumName,
         [Description("Package version (optional, defaults to latest)")] string? version = null,
@@ -29,7 +29,7 @@ public class GetEnumDefinitionTool(
         [Description("Optional NuGet source name or URL/path")] string? source = null)
     {
         using ProgressNotifier progressNotifier = new ProgressNotifier(progress);
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => GetEnumDefinitionCore(packageId, enumName, version, progressNotifier, source),
             Logger,
             "Error fetching enum definition");

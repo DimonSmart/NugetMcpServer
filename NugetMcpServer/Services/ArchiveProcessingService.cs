@@ -77,7 +77,7 @@ public class ArchiveProcessingService(
             .ToList();
         if (selectedFiles.Count == 0)
         {
-            _logger.LogDebug("No lib target framework assemblies found in package");
+            _logger.LogDebug("No reference or library target framework assemblies found in package");
             return [];
         }
 
@@ -108,9 +108,12 @@ public class ArchiveProcessingService(
             .SelectMany(group =>
             {
                 var selectedFramework = SelectNearestFramework(group.Select(static file => file.TargetFramework));
-                return selectedFramework == null
-                    ? []
-                    : group.Where(file => file.TargetFramework.Equals(selectedFramework, StringComparison.OrdinalIgnoreCase));
+                if (selectedFramework == null)
+                    return [];
+
+                var nearest = group.Where(file => file.TargetFramework.Equals(selectedFramework, StringComparison.OrdinalIgnoreCase)).ToList();
+                var references = nearest.Where(file => IsReferenceAssembly(file.PackagePath)).ToList();
+                return references.Count > 0 ? references : nearest;
             })
             .OrderBy(static file => file.PackagePath, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -133,7 +136,8 @@ public class ArchiveProcessingService(
             }
 
             var parts = file.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 3 || !parts[0].Equals("lib", StringComparison.OrdinalIgnoreCase))
+            if (parts.Length < 3 ||
+                !(parts[0].Equals("lib", StringComparison.OrdinalIgnoreCase) || parts[0].Equals("ref", StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
@@ -141,6 +145,10 @@ public class ArchiveProcessingService(
             yield return (file, parts[1]);
         }
     }
+
+    private static bool IsReferenceAssembly(string path) =>
+        path.StartsWith("ref/", StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith("ref\\", StringComparison.OrdinalIgnoreCase);
 
     internal static string? SelectNearestFramework(IEnumerable<string> targetFrameworks)
     {

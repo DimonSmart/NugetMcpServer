@@ -21,7 +21,8 @@ public class PopularNuGetPackagesMetadataSmokeTests : TestBase
         new("Grpc.Core.Api", 60, ["CallInvoker", "ChannelBase", "ClientBase", "Metadata", "ServerCallContext", "Marshaller<T>"]),
         new("Swashbuckle.AspNetCore.SwaggerGen", 55, ["SwaggerGenOptions", "SwaggerGenerator", "SchemaGenerator", "OperationFilterContext", "SchemaFilterContext"]),
         new("OpenTelemetry.Api", 65, ["Tracer", "TelemetrySpan", "Baggage", "CompositeTextMapPropagator", "PropagationContext"]),
-        new("CsvHelper", 160, ["CsvReader", "CsvWriter", "CsvParser", "CsvConfiguration", "ClassMap", "CsvHelperException"]),
+        // CsvHelper 34.1 moved to a smaller SIMD reader/writer API (32 public classes on net10.0).
+        new("CsvHelper", 32, ["CsvReader", "CsvWriter", "CsvReaderOptions", "CsvWriterOptions", "CsvRecordMapper", "CsvDataReader"], MinimumPublicClassesOverride: 25),
         new("Grpc.Net.Client", 15, ["GrpcChannel", "GrpcChannelOptions", "GrpcChannelCredentials", "GrpcChannelLogger"]),
         new("OpenTelemetry", 80, ["TracerProvider", "TracerProviderBuilder", "MeterProvider", "BatchExportActivityProcessor", "BaseExporter<T>"]),
         new("Humanizer.Core", 90, ["Configurator", "Vocabulary", "DefaultFormatter", "InflectorExtensions", "DateHumanizeExtensions"]),
@@ -58,7 +59,8 @@ public class PopularNuGetPackagesMetadataSmokeTests : TestBase
         new("MongoDB.Bson", 260, ["BsonDocument", "BsonArray", "BsonValue", "BsonString", "BsonInt32", "BsonBinaryData"]),
         new("SixLabors.ImageSharp", 420, ["Image", "Image<TPixel>", "Configuration", "DecoderOptions", "ImageMetadata", "ImageFrame"]),
         new("Google.Api.Gax", 130, ["GaxPreconditions", "RetrySettings", "Expiration", "PollingSettings", "PathTemplate", "ResourceName"], MinimumPublicClassesOverride: 35),
-        new("System.Linq.Async", 20, ["AsyncEnumerable", "AsyncQueryable", "AsyncGrouping<TKey,TElement>", "AsyncEnumerableEx"], MinimumPublicClassesOverride: 3),
+        // The 7.0.1 net10.0 reference assembly exposes two classes; the extra lib-only types are not compile-time API.
+        new("System.Linq.Async", 2, ["AsyncEnumerator", "AsyncEnumerableDeprecated"], MinimumPublicClassesOverride: 2),
         new("MongoDB.Driver", 330, ["MongoClient", "MongoClientSettings", "MongoDatabaseSettings", "MongoCollectionSettings", "Builders<T>", "FilterDefinition<T>"]),
         new("NodaTime", 120, ["Instant", "LocalDate", "LocalDateTime", "ZonedDateTime", "DateTimeZone", "Period", "Duration"])
     ];

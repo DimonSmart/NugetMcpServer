@@ -243,3 +243,9 @@ public enum MetadataExplicitEnum : short
 }
 
 public delegate string MetadataDelegate(int value);
+
+
+public class OuterA { public class Options { } }
+public class OuterB { public class Options { } }
+internal class InternalOuter { public class NotPublicApi { } }
+public class PublicOuter { private class PrivateOwner { public class NotPublicApi { } } }

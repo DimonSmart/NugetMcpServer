@@ -3,7 +3,6 @@ using NuGetMcpServer.Services;
 using NuGetMcpServer.Tests.Helpers;
 using NuGetMcpServer.Tools;
 using Xunit;
-using Xunit;
 
 namespace NuGetMcpServer.Tests.Tools;
 
@@ -45,6 +44,24 @@ public class PackageFileToolTests : TestBase
         Assert.True(result.IsBinary);
         var data = Convert.FromBase64String(result.Content);
         Assert.Equal(10, data.Length);
+    }
+
+    [Fact]
+    public async Task GetPackageFile_ReportsCompletionAfterDownload()
+    {
+        var progress = new RecordingProgress();
+        var result = await _tool.get_package_file("Newtonsoft.Json", "LICENSE.md", "13.0.3", bytes: 100, progress: progress);
+
+        Assert.Contains("MIT", result.Content);
+        Assert.Contains(progress.Values, item => item.Message == "Package downloaded successfully" || item.Message?.StartsWith("Using cached package") == true);
+        Assert.Equal(100, progress.Values[^1].Progress);
+        Assert.All(progress.Values.Take(progress.Values.Count - 1), item => Assert.True(item.Progress < 100));
+    }
+
+    private sealed class RecordingProgress : IProgress<ModelContextProtocol.ProgressNotificationValue>
+    {
+        public List<ModelContextProtocol.ProgressNotificationValue> Values { get; } = [];
+        public void Report(ModelContextProtocol.ProgressNotificationValue value) => Values.Add(value);
     }
 }
 

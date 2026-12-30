@@ -17,14 +17,14 @@ public class PackageFileTool(ILogger<PackageFileTool> logger, NuGetPackageServic
 {
     [McpServerTool]
     [Description("Lists all files inside a NuGet package.")]
-    public Task<FileListResult> list_package_files(
+    public async Task<FileListResult> list_package_files(
         [Description("NuGet package ID")] string packageId,
         [Description("Package version (optional, defaults to latest)")] string? version = null,
         [Description("Progress notification for long-running operations")] IProgress<ProgressNotificationValue>? progress = null,
         [Description("Optional NuGet source name or URL/path")] string? source = null)
     {
         using var progressNotifier = new ProgressNotifier(progress);
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => ListFilesCore(packageId, version, progressNotifier, source),
             Logger,
             "Error listing package files");
@@ -32,7 +32,7 @@ public class PackageFileTool(ILogger<PackageFileTool> logger, NuGetPackageServic
 
     [McpServerTool]
     [Description("Reads a file from a NuGet package. Returns text or base64 for binary files. Supports optional offset and byte count. Max chunk size: 1 MB.")]
-    public Task<FileContentResult> get_package_file(
+    public async Task<FileContentResult> get_package_file(
         [Description("NuGet package ID")] string packageId,
         [Description("File path inside the package")] string filePath,
         [Description("Package version (optional, defaults to latest)")] string? version = null,
@@ -42,7 +42,7 @@ public class PackageFileTool(ILogger<PackageFileTool> logger, NuGetPackageServic
         [Description("Optional NuGet source name or URL/path")] string? source = null)
     {
         using var progressNotifier = new ProgressNotifier(progress);
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => GetFileCore(packageId, filePath, version, offset, bytes, progressNotifier, source),
             Logger,
             "Error reading package file");

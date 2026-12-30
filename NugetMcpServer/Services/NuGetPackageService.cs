@@ -199,8 +199,9 @@ public class NuGetPackageService
         }
     }
 
-    public async Task<IReadOnlyCollection<PackageInfo>> SearchPackagesAsync(string query, int take = 20, string? source = null)
+    public async Task<IReadOnlyCollection<PackageInfo>> SearchPackagesAsync(string query, int take = 20, string? source = null, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(query))
         {
             return [];
@@ -236,7 +237,7 @@ public class NuGetPackageService
                     0,
                     take,
                     _nugetLogger,
-                    CancellationToken.None);
+                    cancellationToken);
 
                 foreach (var package in packages)
                 {
@@ -246,6 +247,10 @@ public class NuGetPackageService
                         results.Add(info);
                     }
                 }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
@@ -359,7 +364,7 @@ public class NuGetPackageService
 
         var maxBytes = Math.Min(bytes ?? 1_000_000, 1_000_000);
         var buffer = new byte[maxBytes];
-        var read = await fileStream.ReadAsync(buffer.AsMemory(0, maxBytes));
+        var read = await fileStream.ReadAtLeastAsync(buffer, maxBytes, false);
 
         var isBinary = IsBinary(buffer, read);
         var content = isBinary
@@ -490,9 +495,9 @@ public class NuGetPackageService
         List<PackageSource> configuredSources)
     {
         var byName = configuredSources.ToDictionary(source => source.Name, StringComparer.OrdinalIgnoreCase);
-        var bySource = configuredSources.ToDictionary(
-            source => NormalizeSource(source.Source),
-            StringComparer.OrdinalIgnoreCase);
+        var bySource = configuredSources
+            .GroupBy(source => NormalizeSource(source.Source), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
         var resolved = new List<PackageSource>();
 
@@ -648,6 +653,9 @@ public class NuGetPackageService
 
     private static bool IsBinary(byte[] data, int length)
     {
+        if (Array.IndexOf(data, (byte)0, 0, length) >= 0)
+            return true;
+
         try
         {
             var decoder = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);

@@ -103,7 +103,7 @@ public class MetaPackageDetectorDataDrivenTests : TestBase
         }
 
         // Act
-        var result = await _listClassesTool.list_classes_records_structs(packageId, version);
+        var result = await _listClassesTool.list_classes_records_structs(packageId, version, maxResults: int.MaxValue);
 
         // Assert
         TestOutput.WriteLine($"Package: {packageId} v{version}");

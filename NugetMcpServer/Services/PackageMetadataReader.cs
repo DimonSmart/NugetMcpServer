@@ -95,13 +95,16 @@ public sealed class PackageMetadataReader(ILogger<PackageMetadataReader> logger)
         var attributes = type.Attributes;
         var isPublic = IsTopLevelPublic(attributes);
         var isNestedPublic = IsNestedPublic(attributes);
-        if (!isPublic && !isNestedPublic)
+        if ((!isPublic && !isNestedPublic) || !IsPubliclyVisible(reader, type))
         {
             return null;
         }
 
         var name = reader.GetString(type.Name);
-        var ns = reader.GetString(type.Namespace);
+        var namespaceOwner = type;
+        while (!namespaceOwner.GetDeclaringType().IsNil)
+            namespaceOwner = reader.GetTypeDefinition(namespaceOwner.GetDeclaringType());
+        var ns = reader.GetString(namespaceOwner.Namespace);
         if (IsCompilerGeneratedType(reader, type, name, ns))
         {
             return null;
@@ -177,12 +180,13 @@ public sealed class PackageMetadataReader(ILogger<PackageMetadataReader> logger)
             .ToList();
 
         var kind = GetTypeKind(reader, type, attributes, baseType, methods);
-        var fullName = string.IsNullOrWhiteSpace(ns) ? name : $"{ns}.{name}";
+        var fullName = provider.GetTypeFromDefinition(reader, handle, 0);
 
         return new ApiTypeModel
         {
             Name = FormatGenericName(name, typeGenericParameters),
             FullName = FormatGenericFullName(fullName, typeGenericParameters),
+            MetadataName = fullName,
             Namespace = ns,
             Kind = kind,
             IsPublic = isPublic,
@@ -204,6 +208,18 @@ public sealed class PackageMetadataReader(ILogger<PackageMetadataReader> logger)
                 ? fields.FirstOrDefault(static field => field.Name == "value__")?.Type
                 : null
         };
+    }
+
+    private static bool IsPubliclyVisible(MetadataReader reader, TypeDefinition type)
+    {
+        while (!type.GetDeclaringType().IsNil)
+        {
+            if (!IsNestedPublic(type.Attributes))
+                return false;
+            type = reader.GetTypeDefinition(type.GetDeclaringType());
+        }
+
+        return IsTopLevelPublic(type.Attributes);
     }
 
     private static bool IsTopLevelPublic(TypeAttributes attributes) =>
@@ -563,11 +579,7 @@ public sealed class PackageMetadataReader(ILogger<PackageMetadataReader> logger)
 
     private static string FormatGenericFullName(string fullName, IReadOnlyList<ApiGenericParameterModel> genericParameters)
     {
-        var tick = fullName.IndexOf('`', StringComparison.Ordinal);
-        if (tick >= 0)
-        {
-            fullName = fullName[..tick];
-        }
+        fullName = MetadataSignatureTypeProvider.StripArity(fullName);
 
         return genericParameters.Count == 0
             ? fullName
