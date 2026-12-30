@@ -23,14 +23,14 @@ public class ListInterfacesTool(ILogger<ListInterfacesTool> logger, NuGetPackage
     private readonly ArchiveProcessingService _archiveProcessingService = archiveProcessingService;
     [McpServerTool]
     [Description("Lists all public interfaces available in a specified NuGet package.")]
-    public Task<InterfaceListResult> list_interfaces(
+    public async Task<InterfaceListResult> list_interfaces(
         [Description("NuGet package ID")] string packageId,
         [Description("Package version (optional, defaults to latest)")] string? version = null,
         [Description("Progress notification for long-running operations")] IProgress<ProgressNotificationValue>? progress = null,
         [Description("Optional NuGet source name or URL/path")] string? source = null)
     {
         using ProgressNotifier progressNotifier = new(progress);
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => ListInterfacesCore(packageId, version, progressNotifier, source),
             Logger,
             "Error listing interfaces");

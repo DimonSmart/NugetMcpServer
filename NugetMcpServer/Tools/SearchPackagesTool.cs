@@ -9,7 +9,6 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
-using NuGetMcpServer.Common;
 using NuGetMcpServer.Extensions;
 using NuGetMcpServer.Services;
 
@@ -18,11 +17,11 @@ using static NuGetMcpServer.Extensions.ExceptionHandlingExtensions;
 namespace NuGetMcpServer.Tools;
 
 [McpServerToolType]
-public class SearchPackagesTool(ILogger<SearchPackagesTool> logger, PackageSearchService searchService) : McpToolBase<SearchPackagesTool>(logger, null!)
+public class SearchPackagesTool(ILogger<SearchPackagesTool> logger, PackageSearchService searchService)
 {
     [McpServerTool]
     [Description("Searches for NuGet packages by query and comma-separated keywords. Provides fast and precise search results.")]
-    public Task<PackageSearchResult> search_packages(
+    public async Task<PackageSearchResult> search_packages(
         [Description("Description of the functionality you're looking for, or comma-separated keywords for targeted search")] string query,
         [Description("Maximum number of results to return (default: 20, max: 100)")] int maxResults = 20,
         IProgress<ProgressNotificationValue>? progress = null,
@@ -32,9 +31,9 @@ public class SearchPackagesTool(ILogger<SearchPackagesTool> logger, PackageSearc
         cancellationToken.ThrowIfCancellationRequested();
         using var progressNotifier = new ProgressNotifier(progress);
 
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => SearchPackagesCore(query, maxResults, progressNotifier, cancellationToken, source),
-            Logger,
+            logger,
             "Error searching packages");
     }
 
@@ -53,11 +52,15 @@ public class SearchPackagesTool(ILogger<SearchPackagesTool> logger, PackageSearc
         var keywords = query.Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Select(k => k.Trim())
             .Where(k => !string.IsNullOrWhiteSpace(k))
-            .Skip(1) // Skip the first one as it's used as the main query
             .ToList();
+
+        if (keywords.Count == 0)
+            throw new ArgumentException("Query must contain a keyword", nameof(query));
 
         progress.ReportMessage("Keyword search");
 
-        return await searchService.SearchWithKeywordsAsync(query, keywords, maxResults, source, cancellationToken);
+        var result = await searchService.SearchWithKeywordsAsync(keywords[0], keywords.Skip(1), maxResults, source, cancellationToken);
+        result.Query = query;
+        return result;
     }
 }

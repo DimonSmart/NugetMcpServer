@@ -55,7 +55,7 @@ namespace NuGetMcpServer.Tests.Services
             // Search for a common package type
             var query = "json";
 
-            var results = await _packageService.SearchPackagesAsync(query, 5);
+            var results = await _packageService.SearchPackagesAsync(query, 5, cancellationToken: TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(results);
@@ -79,7 +79,7 @@ namespace NuGetMcpServer.Tests.Services
         [Fact]
         public async Task SearchPackagesAsync_WithEmptyQuery_ReturnsEmptyList()
         {
-            var results = await _packageService.SearchPackagesAsync("", 10);
+            var results = await _packageService.SearchPackagesAsync("", 10, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(results);
             Assert.Empty(results);
@@ -91,7 +91,7 @@ namespace NuGetMcpServer.Tests.Services
             // Use a very specific query that likely won't match anything
             var query = "veryrarepackagenamethatdoesnotexist12345xyz";
 
-            var results = await _packageService.SearchPackagesAsync(query, 10);
+            var results = await _packageService.SearchPackagesAsync(query, 10, cancellationToken: TestContext.Current.CancellationToken);
 
             // Assert - this should return empty results
             Assert.NotNull(results);
@@ -140,14 +140,40 @@ namespace NuGetMcpServer.Tests.Services
             }
         }
 
-        private static void CreateTestPackage(string path, string packageId, string version, string description)
+        [Fact]
+        public async Task GetPackageFileAsync_ReadsRequestedChunkAndPreservesBinaryBytes()
+        {
+            const string id = "Test.Bytes";
+            const string version = "1.0.0";
+            var folder = Directory.CreateTempSubdirectory();
+            try
+            {
+                var path = Path.Combine(folder.FullName, $"{id}.{version}.nupkg");
+                var payload = Enumerable.Range(0, 100000).Select(i => (byte)(i % 128)).ToArray();
+                CreateTestPackage(path, id, version, "test", payload);
+                using var cache = new MemoryCache(new MemoryCacheOptions());
+                var service = new NuGetPackageService(_packageLogger, CreateMetaPackageDetector(), cache,
+                    new NuGetSourceOptions { Sources = [folder.FullName] });
+                var result = await service.GetPackageFileAsync(id, version, "payload.bin", 123, 90000);
+                Assert.True(result.IsBinary);
+                Assert.Equal(payload.AsSpan(123, 90000).ToArray(), Convert.FromBase64String(result.Content));
+                var end = await service.GetPackageFileAsync(id, version, "payload.bin", 99990, 100);
+                Assert.Equal(payload.AsSpan(99990).ToArray(), end.IsBinary ? Convert.FromBase64String(end.Content) : System.Text.Encoding.UTF8.GetBytes(end.Content));
+            }
+            finally
+            {
+                folder.Delete(recursive: true);
+            }
+        }
+
+        private static void CreateTestPackage(string path, string packageId, string version, string description, byte[]? payload = null)
         {
             using var stream = new MemoryStream();
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
             {
                 var nuspecEntry = archive.CreateEntry($"{packageId}.nuspec");
-                using var writer = new StreamWriter(nuspecEntry.Open());
-                writer.Write($@"<?xml version=""1.0""?>
+                using (var writer = new StreamWriter(nuspecEntry.Open()))
+                    writer.Write($@"<?xml version=""1.0""?>
 <package>
   <metadata>
     <id>{packageId}</id>
@@ -156,6 +182,11 @@ namespace NuGetMcpServer.Tests.Services
     <description>{description}</description>
   </metadata>
 </package>");
+                if (payload != null)
+                {
+                    using var data = archive.CreateEntry("payload.bin").Open();
+                    data.Write(payload);
+                }
             }
 
             File.WriteAllBytes(path, stream.ToArray());

@@ -217,8 +217,8 @@ public class PackageComparisonService
 
     private static string GetTypeIdentity(ApiTypeModel type)
     {
-        var arity = type.GenericParameters.Count;
-        return $"{type.FullName}`{arity}";
+        var metadataName = type.MetadataName ?? $"{type.FullName}`{type.GenericParameters.Count}";
+        return $"{type.AssemblyName}:{metadataName}";
     }
 
     private List<TypeChange> ApplyLimits(List<TypeChange> changes, int maxPerCategory)
@@ -251,25 +251,6 @@ public class PackageComparisonService
         };
 
         // Categorize changes
-        var breakingCategories = new HashSet<ChangeCategory>
-        {
-            ChangeCategory.TypeRemoved,
-            ChangeCategory.MemberRemoved,
-            ChangeCategory.MemberTypeChanged,
-            ChangeCategory.MethodSignatureChanged,
-            ChangeCategory.ParameterRemoved,
-            ChangeCategory.ParameterTypeChanged,
-            ChangeCategory.ReturnTypeChanged,
-            ChangeCategory.BaseClassChanged,
-            ChangeCategory.InterfaceRemoved,
-            ChangeCategory.AccessibilityReduced,
-            ChangeCategory.SealedAdded,
-            ChangeCategory.AbstractAdded,
-            ChangeCategory.VirtualRemoved,
-            ChangeCategory.EnumValueRemoved,
-            ChangeCategory.GenericParametersChanged
-        };
-
         var additionCategories = new HashSet<ChangeCategory>
         {
             ChangeCategory.TypeAdded,
@@ -305,7 +286,7 @@ public class PackageComparisonService
             summary.ChangesByCategory[change.Category]++;
 
             // Categorize
-            if (breakingCategories.Contains(change.Category))
+            if (change.Severity == ChangeSeverity.High)
             {
                 summary.BreakingChanges++;
             }

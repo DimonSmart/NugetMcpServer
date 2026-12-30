@@ -25,6 +25,8 @@ public class TypeChange
     /// </summary>
     public string? TypeFullName { get; set; }
 
+    public string? AssemblyName { get; set; }
+
     /// <summary>
     /// Name of the affected member (method, property, field, etc.)
     /// </summary>

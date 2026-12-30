@@ -30,7 +30,7 @@ public class SearchPackagesFuzzyToolTests : TestBase
     {
         // Act & Assert
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _tool.search_packages_fuzzy(null!, query));
+            _tool.search_packages_fuzzy(null!, query, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class SearchPackagesFuzzyToolTests : TestBase
         // We expect this to fail because we don't have a real server
         // but the validation should still work
         await Assert.ThrowsAsync<ArgumentNullException>(() =>
-            _tool.search_packages_fuzzy(null!, query, maxResults));
+            _tool.search_packages_fuzzy(null!, query, maxResults, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]

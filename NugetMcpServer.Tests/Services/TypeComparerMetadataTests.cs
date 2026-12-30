@@ -174,6 +174,22 @@ public sealed class TypeComparerMetadataTests
         Assert.Contains(changes, change => change.Category == ChangeCategory.GenericParametersChanged);
     }
 
+    [Fact]
+    public void CompareTypes_DetectsRemovedConstructor()
+    {
+        var oldType = CreateType() with
+        {
+            Constructors = [new ApiConstructorModel { Parameters = [new ApiParameterModel { Name = "count", Type = "int" }] }]
+        };
+        var newType = oldType with { Constructors = [] };
+
+        var change = Assert.Single(new TypeComparer().CompareTypes(oldType, newType));
+        Assert.Equal(ChangeCategory.MemberRemoved, change.Category);
+        Assert.Equal(ChangeSeverity.High, change.Severity);
+        Assert.Equal("Sample(int count)", change.From);
+        Assert.Equal("Tests.dll", change.AssemblyName);
+    }
+
     private static ApiTypeModel CreateType(
         ApiTypeKind kind = ApiTypeKind.Class,
         IReadOnlyList<ApiMethodModel>? methods = null,

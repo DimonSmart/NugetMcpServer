@@ -66,6 +66,15 @@ public class TypeComparer
         CompareMembersByIdentity(
             oldType,
             newType,
+            oldType.Constructors.ToDictionary(ConstructorIdentity, StringComparer.Ordinal),
+            newType.Constructors.ToDictionary(ConstructorIdentity, StringComparer.Ordinal),
+            _ => newType.Name,
+            constructor => $"{newType.Name}({string.Join(", ", constructor.Parameters.Select(p => $"{p.Type} {p.Name}"))})",
+            changes);
+
+        CompareMembersByIdentity(
+            oldType,
+            newType,
             oldType.Properties.ToDictionary(static property => property.Identity, StringComparer.Ordinal),
             newType.Properties.ToDictionary(static property => property.Identity, StringComparer.Ordinal),
             static property => property.Name,
@@ -239,6 +248,10 @@ public class TypeComparer
         }
     }
 
+    private static string ConstructorIdentity(ApiConstructorModel constructor) =>
+        string.Join(",", constructor.Parameters.Select(parameter =>
+            $"{(parameter.IsRef || parameter.IsOut || parameter.IsIn ? "ref:" : "")}{parameter.Type}"));
+
     private static string MethodCompatibilityKey(ApiMethodModel method)
     {
         return $"{method.Name}`{method.GenericParameters.Count}";
@@ -393,6 +406,7 @@ public class TypeComparer
             Severity = severity,
             TypeName = type.Name,
             TypeFullName = type.FullName,
+            AssemblyName = type.AssemblyName,
             From = from,
             To = to,
             Impact = impact
@@ -414,6 +428,7 @@ public class TypeComparer
             Severity = severity,
             TypeName = type.Name,
             TypeFullName = type.FullName,
+            AssemblyName = type.AssemblyName,
             MemberName = memberName,
             From = from,
             To = to,

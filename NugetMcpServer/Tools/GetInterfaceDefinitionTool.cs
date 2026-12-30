@@ -25,7 +25,7 @@ public class GetInterfaceDefinitionTool(
 {
     [McpServerTool]
     [Description("Extracts and returns the C# interface definition from a specified NuGet package.")]
-    public Task<string> get_interface_definition(
+    public async Task<string> get_interface_definition(
         [Description("NuGet package ID")] string packageId,
         [Description("Interface name (short name like 'IDisposable' or full name like 'System.IDisposable')")] string interfaceName,
         [Description("Package version (optional, defaults to latest)")] string? version = null,
@@ -33,7 +33,7 @@ public class GetInterfaceDefinitionTool(
         [Description("Optional NuGet source name or URL/path")] string? source = null)
     {
         using var progressNotifier = new ProgressNotifier(progress);
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => GetInterfaceDefinitionCore(packageId, interfaceName, version, progressNotifier, source),
             Logger,
             "Error fetching interface definition");

@@ -33,7 +33,7 @@ public class TestLogger<T>(ITestOutputHelper output) : ILogger<T>
         if (exception != null)
         {
             _output.WriteLine($"Exception: {exception.Message}");
-            _output.WriteLine(exception.StackTrace);
+            _output.WriteLine(exception.StackTrace ?? string.Empty);
         }
     }
 }

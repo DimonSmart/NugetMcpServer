@@ -27,7 +27,7 @@ public sealed class PackageMetadataReaderTests
             ]);
 
         var assembly = Assert.Single(api.Assemblies);
-        var edge = Assert.Single(assembly.Types.Where(static type => type.FullName.StartsWith("TestLibrary.MetadataEdgeCases", StringComparison.Ordinal)));
+        var edge = Assert.Single(assembly.Types, static type => type.FullName == "TestLibrary.MetadataEdgeCases<T>");
 
         Assert.Equal(ApiTypeKind.Class, edge.Kind);
         Assert.Contains(edge.GenericParameters, p =>
@@ -44,6 +44,9 @@ public sealed class PackageMetadataReaderTests
         Assert.Contains(edge.Methods, method => method.Identity == "M:Overload`0(string)");
         Assert.Contains(edge.Methods, method => method.Name == "ParamsMethod" && method.Parameters.Single().IsParams);
         Assert.Contains(edge.Methods, method => method.Name == "ObsoleteMethod" && method.IsObsolete);
+        Assert.Contains(assembly.Types, type => type.FullName == "TestLibrary.OuterA.Options");
+        Assert.Contains(assembly.Types, type => type.FullName == "TestLibrary.OuterB.Options");
+        Assert.DoesNotContain(assembly.Types, type => type.Name == "NotPublicApi");
     }
 
     [Fact]

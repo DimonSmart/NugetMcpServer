@@ -21,6 +21,7 @@ public sealed record ApiTypeModel
 {
     public required string Name { get; init; }
     public required string FullName { get; init; }
+    public string? MetadataName { get; init; }
     public required string Namespace { get; init; }
     public required ApiTypeKind Kind { get; init; }
     public required bool IsPublic { get; init; }

@@ -29,11 +29,7 @@ internal sealed class MetadataSignatureTypeProvider
 
     public string GetGenericInstantiation(string genericType, ImmutableArray<string> typeArguments)
     {
-        var tick = genericType.IndexOf('`', StringComparison.Ordinal);
-        if (tick >= 0)
-        {
-            genericType = genericType[..tick];
-        }
+        genericType = StripArity(genericType);
 
         return $"{genericType}<{string.Join(", ", typeArguments)}>";
     }
@@ -93,9 +89,11 @@ internal sealed class MetadataSignatureTypeProvider
     public string GetTypeFromDefinition(MetadataReader metadataReader, TypeDefinitionHandle handle, byte rawTypeKind)
     {
         var definition = metadataReader.GetTypeDefinition(handle);
-        return JoinName(
-            metadataReader.GetString(definition.Namespace),
-            metadataReader.GetString(definition.Name));
+        var name = metadataReader.GetString(definition.Name);
+        var parent = definition.GetDeclaringType();
+        return parent.IsNil
+            ? JoinName(metadataReader.GetString(definition.Namespace), name)
+            : $"{GetTypeFromDefinition(metadataReader, parent, rawTypeKind)}.{name}";
     }
 
     public string GetTypeFromReference(MetadataReader metadataReader, TypeReferenceHandle handle, byte rawTypeKind)
@@ -118,6 +116,13 @@ internal sealed class MetadataSignatureTypeProvider
         var specification = metadataReader.GetTypeSpecification(handle);
         return specification.DecodeSignature(this, genericContext);
     }
+
+    internal static string StripArity(string fullName) =>
+        string.Join(".", fullName.Split('.').Select(part =>
+        {
+            var tick = part.IndexOf('`', StringComparison.Ordinal);
+            return tick < 0 ? part : part[..tick];
+        }));
 
     private static string JoinName(string ns, string name)
     {

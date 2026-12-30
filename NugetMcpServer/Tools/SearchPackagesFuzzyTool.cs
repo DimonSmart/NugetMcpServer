@@ -17,11 +17,11 @@ using static NuGetMcpServer.Extensions.ExceptionHandlingExtensions;
 namespace NuGetMcpServer.Tools;
 
 [McpServerToolType]
-public class SearchPackagesFuzzyTool(ILogger<SearchPackagesFuzzyTool> logger, PackageSearchService searchService) : McpToolBase<SearchPackagesFuzzyTool>(logger, null!)
+public class SearchPackagesFuzzyTool(ILogger<SearchPackagesFuzzyTool> logger, PackageSearchService searchService)
 {
     [McpServerTool]
     [Description("Advanced fuzzy search for NuGet packages using AI-generated alternatives and word matching. Use this method when regular search doesn't return desired results. This method uses sampling and may provide broader but less precise results.")]
-    public Task<PackageSearchResult> search_packages_fuzzy(
+    public async Task<PackageSearchResult> search_packages_fuzzy(
         McpServer thisServer,
         [Description("Description of the functionality you're looking for")] string query,
         [Description("Maximum number of results to return (default: 20, max: 100)")] int maxResults = 20,
@@ -32,9 +32,9 @@ public class SearchPackagesFuzzyTool(ILogger<SearchPackagesFuzzyTool> logger, Pa
         cancellationToken.ThrowIfCancellationRequested();
         using ProgressNotifier progressNotifier = new ProgressNotifier(progress);
 
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => SearchPackagesFuzzyCore(thisServer, query, maxResults, progressNotifier, cancellationToken, source),
-            Logger,
+            logger,
             "Error performing fuzzy search for packages");
     }
 
@@ -49,7 +49,7 @@ public class SearchPackagesFuzzyTool(ILogger<SearchPackagesFuzzyTool> logger, Pa
         if (string.IsNullOrWhiteSpace(query)) throw new ArgumentException("Query cannot be empty", nameof(query));
         ArgumentNullException.ThrowIfNull(thisServer);
 
-        Logger.LogInformation("Starting fuzzy package search for query: {Query}", query);
+        logger.LogInformation("Starting fuzzy package search for query: {Query}", query);
 
         progress.ReportMessage("Direct search");
 
@@ -71,13 +71,13 @@ public class SearchPackagesFuzzyTool(ILogger<SearchPackagesFuzzyTool> logger, Pa
 
         try
         {
-            var formattedPrompt = string.Format(PromptConstants.PackageSearchPrompt, 20, originalQuery);
+            var formattedPrompt = string.Format(PromptConstants.PackageSearchPrompt, packageCount, originalQuery);
 
             ChatMessage[] messages = [new ChatMessage(ChatRole.User, formattedPrompt)];
 
             ChatOptions options = new()
             {
-                MaxOutputTokens = 20 * 5,
+                MaxOutputTokens = packageCount * 5,
                 Temperature = 0.95f
             };
 
@@ -89,13 +89,17 @@ public class SearchPackagesFuzzyTool(ILogger<SearchPackagesFuzzyTool> logger, Pa
                 .Split(["\r", "\n", ","], StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => s.Trim())
                 .Where(s => !string.IsNullOrWhiteSpace(s))
-                .Take(20);
+                .Take(packageCount);
 
             allResults.AddRange(names);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to execute prompt for query: {Query}", originalQuery);
+            logger.LogError(ex, "Failed to execute prompt for query: {Query}", originalQuery);
         }
 
         return allResults

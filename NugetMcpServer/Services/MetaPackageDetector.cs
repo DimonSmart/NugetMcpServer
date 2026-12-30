@@ -41,9 +41,10 @@ public class MetaPackageDetector(ILogger<MetaPackageDetector> logger)
             return true;
         }
 
-        // Method 2: Fallback for backward compatibility - no lib files but has dependencies
+        // Method 2: Fallback for backward compatibility - no lib/ref files but has dependencies
         var files = reader.GetFiles();
-        var libFiles = files.Where(f => f.StartsWith("lib/", StringComparison.OrdinalIgnoreCase) &&
+        var libFiles = files.Where(f => (f.StartsWith("lib/", StringComparison.OrdinalIgnoreCase) ||
+                                   f.StartsWith("ref/", StringComparison.OrdinalIgnoreCase)) &&
                                    !f.EndsWith("/_._", StringComparison.OrdinalIgnoreCase) &&
                                    !f.EndsWith("\\_._", StringComparison.OrdinalIgnoreCase)).ToList();
 
@@ -52,7 +53,7 @@ public class MetaPackageDetector(ILogger<MetaPackageDetector> logger)
 
         if (!libFiles.Any() && hasDependencies)
         {
-            logger.LogDebug("Package {PackageId} determined as meta-package: no lib files but has dependencies (fallback)", packageId);
+            logger.LogDebug("Package {PackageId} determined as meta-package: no lib/ref files but has dependencies (fallback)", packageId);
             return true;
         }
 

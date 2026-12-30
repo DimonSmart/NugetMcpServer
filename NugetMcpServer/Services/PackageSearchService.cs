@@ -31,6 +31,7 @@ public class PackageSearchService(ILogger<PackageSearchService> logger, NuGetPac
         string? source = null,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(query))
             throw new ArgumentException("Query cannot be empty", nameof(query));
 
@@ -42,7 +43,7 @@ public class PackageSearchService(ILogger<PackageSearchService> logger, NuGetPac
         var ctx = new SearchContext();
 
         // Direct search as baseline
-        ctx.Add(query, await packageService.SearchPackagesAsync(query, maxResults, source));
+        ctx.Add(query, await packageService.SearchPackagesAsync(query, maxResults, source, cancellationToken));
 
         // Additional keywords search - filtered by stop words and duplicates
         var filteredKeywords = additionalKeywords
@@ -80,8 +81,12 @@ public class PackageSearchService(ILogger<PackageSearchService> logger, NuGetPac
         {
             try
             {
-                var packages = await packageService.SearchPackagesAsync(keyword, maxResults, source);
+                var packages = await packageService.SearchPackagesAsync(keyword, maxResults, source, cancellationToken);
                 results.Add(new SearchResultSet(keyword, packages.ToList()));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {

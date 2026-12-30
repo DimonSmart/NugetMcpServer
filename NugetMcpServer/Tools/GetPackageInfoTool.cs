@@ -24,14 +24,14 @@ public class GetPackageInfoTool(
 {
     [McpServerTool]
     [Description("Gets detailed information about a NuGet package including metadata, dependencies, and whether it's a meta-package.")]
-    public Task<string> get_package_info(
+    public async Task<string> get_package_info(
         [Description("NuGet package ID")] string packageId,
         [Description("Package version (optional, defaults to latest)")] string? version = null,
         [Description("Progress notification for long-running operations")] IProgress<ProgressNotificationValue>? progress = null,
         [Description("Optional NuGet source name or URL/path")] string? source = null)
     {
         using var progressNotifier = new ProgressNotifier(progress);
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => GetPackageInfoCore(packageId, version, progressNotifier, source),
             Logger,
             "Error getting package information");

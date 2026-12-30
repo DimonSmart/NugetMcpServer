@@ -31,7 +31,7 @@ public class SearchPackagesToolTests : TestBase
         const int maxResults = 5;
 
         // Act
-        var result = await _tool.search_packages(query, maxResults);
+        var result = await _tool.search_packages(query, maxResults, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result);
@@ -47,7 +47,7 @@ public class SearchPackagesToolTests : TestBase
     public async Task SearchPackages_InvalidQuery_ThrowsArgumentException(string query)
     {
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _tool.search_packages(query));
+            _tool.search_packages(query, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class SearchPackagesToolTests : TestBase
         const int maxResults = 10;
 
         // Act
-        var result = await _tool.search_packages(query, maxResults);
+        var result = await _tool.search_packages(query, maxResults, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result);
@@ -75,7 +75,7 @@ public class SearchPackagesToolTests : TestBase
         const int maxResults = 150; // Exceeds limit of 100
 
         // Act
-        var result = await _tool.search_packages(query, maxResults);
+        var result = await _tool.search_packages(query, maxResults, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result);
@@ -94,5 +94,27 @@ public class SearchPackagesToolTests : TestBase
         // Act & Assert
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             _tool.search_packages(query, cancellationToken: cts.Token));
+    }
+
+    [Fact]
+    public async Task SearchPackages_WithCommaSeparatedKeywords_ReportsBothKeywords()
+    {
+        var result = await _tool.search_packages("json,http", maxResults: 40, cancellationToken: TestContext.Current.CancellationToken);
+        var keywords = result.Packages.SelectMany(p => p.FoundByKeywords).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        Assert.Contains("json", keywords);
+        Assert.Contains("http", keywords);
+    }
+
+    [Fact]
+    public async Task SearchPackages_CancelledAfterStart_PropagatesCancellation()
+    {
+        using var cts = new CancellationTokenSource();
+        var progress = new CancellationProgress(cts);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _tool.search_packages("json", progress: progress, cancellationToken: cts.Token));
+    }
+
+    private sealed class CancellationProgress(CancellationTokenSource cts) : IProgress<ModelContextProtocol.ProgressNotificationValue>
+    {
+        public void Report(ModelContextProtocol.ProgressNotificationValue value) => cts.Cancel();
     }
 }

@@ -30,7 +30,7 @@ public class ComparePackageVersionsTool : McpToolBase<ComparePackageVersionsTool
 
     [McpServerTool]
     [Description("Compares two versions of a NuGet package and detects all API changes including breaking changes, additions, and removals.")]
-    public Task<ComparisonResult> compare_package_versions(
+    public async Task<ComparisonResult> compare_package_versions(
         [Description("NuGet package ID")] string packageId,
         [Description("Older version to compare from")] string fromVersion,
         [Description("Newer version to compare to")] string toVersion,
@@ -43,7 +43,7 @@ public class ComparePackageVersionsTool : McpToolBase<ComparePackageVersionsTool
     {
         using ProgressNotifier progressNotifier = new ProgressNotifier(progress);
 
-        return ExecuteWithLoggingAsync(
+        return await ExecuteWithLoggingAsync(
             () => CompareVersionsCore(packageId, fromVersion, toVersion, typeNameFilter, memberNameFilter, breakingChangesOnly, maxChangesPerCategory, progressNotifier, source),
             Logger,
             "Error comparing package versions");
